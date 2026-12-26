@@ -64,6 +64,7 @@ jobs:
           cp packaging/appimage/react-picker.desktop AppDir/usr/share/applications/react-picker.desktop
           cp packaging/appimage/react-picker.svg AppDir/react-picker.svg
           cp packaging/appimage/react-picker.svg AppDir/usr/share/icons/hicolor/scalable/apps/react-picker.svg
+          ln -sf react-picker.svg AppDir/.DirIcon
 
           cat > AppDir/AppRun <<'EOF'
           #!/bin/sh
@@ -89,3 +90,41 @@ jobs:
             gh release create "$TAG" --title "Emote picker for chat ${TAG}" --generate-notes
           fi
           gh release upload "$TAG" dist/* --clobber
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run unit tests
+        run: cargo test
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Stage Windows release artifact
+        shell: pwsh
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "target\release\react-picker.exe" "dist\react-picker-${env:TAG}-windows-x86_64.exe" -Force
+          Get-ChildItem dist | Select-Object Name, Length
+
+      - name: Upload Windows binary to Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $env:TAG --title "Emote picker for chat $($env:TAG)" --generate-notes
+          }
+          gh release upload $env:TAG "dist\react-picker-$($env:TAG)-windows-x86_64.exe" --clobber
