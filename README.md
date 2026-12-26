@@ -3,6 +3,8 @@
 > [!WARNING]
 > # ⚠️⚠️⚠️ THIS PROJECT IS COMPLETELY AI MADE, USE AT YOUR OWN RISK ⚠️⚠️⚠️
 
+(if you have any questions please do ask them i will do my best to answer them)
+
 A lightweight, Discord-style reaction picker designed primarily for **Linux / Hyprland** (with **Windows** support).
 
 - **0 MB in the background**: launches, filters instantly, copies/pastes, and closes.
