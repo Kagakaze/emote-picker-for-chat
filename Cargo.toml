@@ -1,0 +1,28 @@
+[package]
+name = "react-picker"
+version = "0.1.0"
+edition = "2021"
+description = "Lightweight Discord-style media reaction picker for Hyprland/Linux and Windows"
+license = "MIT"
+
+[dependencies]
+dirs = "6"
+eframe = "0.31"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
+nucleo-matcher = "0.3"
+walkdir = "2.5"
+
+[target.'cfg(windows)'.dependencies]
+clipboard-win = "5.5"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

@@ -1,0 +1,91 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux-appimage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            libxkbcommon-dev \
+            libwayland-dev \
+            libx11-dev \
+            libxcb-render0-dev \
+            libxcb-shape0-dev \
+            libxcb-xfixes0-dev \
+            libgl1-mesa-dev \
+            libfontconfig1-dev \
+            file \
+            wget
+
+      - name: Run unit tests
+        run: cargo test --locked || cargo test
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Build AppImage and source archive
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          APPIMAGE_NAME="react-picker-${TAG}-x86_64.AppImage"
+          SRC_ARCHIVE="react-picker-${TAG}-source.tar.gz"
+
+          mkdir -p dist AppDir/usr/bin AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/scalable/apps
+          cp target/release/react-picker AppDir/usr/bin/react-picker
+          chmod +x AppDir/usr/bin/react-picker
+
+          cp packaging/appimage/react-picker.desktop AppDir/react-picker.desktop
+          cp packaging/appimage/react-picker.desktop AppDir/usr/share/applications/react-picker.desktop
+          cp packaging/appimage/react-picker.svg AppDir/react-picker.svg
+          cp packaging/appimage/react-picker.svg AppDir/usr/share/icons/hicolor/scalable/apps/react-picker.svg
+
+          cat > AppDir/AppRun <<'EOF'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          exec "$HERE/usr/bin/react-picker" "$@"
+          EOF
+          chmod +x AppDir/AppRun
+
+          wget -qO appimagetool.AppImage "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x appimagetool.AppImage
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool.AppImage AppDir "dist/${APPIMAGE_NAME}"
+
+          git archive --format=tar.gz --prefix="react-picker-${TAG}/" -o "dist/${SRC_ARCHIVE}" HEAD
+          ls -lh dist/
+
+      - name: Upload Linux AppImage & source archive to Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "Emote picker for chat ${TAG}" --generate-notes
+          fi
+          gh release upload "$TAG" dist/* --clobber

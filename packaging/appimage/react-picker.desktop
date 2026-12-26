@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Emote picker for chat
+Comment=Lightweight Discord-style reaction picker (images, GIFs, videos)
+Exec=react-picker
+Icon=react-picker
+Categories=Utility;
+Terminal=false
+StartupWMClass=react-picker
