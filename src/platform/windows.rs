@@ -22,8 +22,11 @@ pub struct FocusTracker {
 }
 
 impl FocusTracker {
-    pub fn start() -> Self {
-        let initial = current_external_hwnd().unwrap_or(0);
+    pub fn start_with_initial(initial_override: Option<isize>) -> Self {
+        let initial = initial_override
+            .filter(|&h| h != 0)
+            .or_else(current_external_hwnd)
+            .unwrap_or(0);
         let last_hwnd = Arc::new(AtomicIsize::new(initial));
         let stop = Arc::new(AtomicBool::new(false));
 
@@ -102,9 +105,9 @@ pub fn copy_file_to_clipboard(path: &Path) -> Result<(), String> {
     let cleaned = abs_str.strip_prefix(r"\\?\").unwrap_or(&abs_str);
 
     let _clip = Clipboard::new_attempts(10)
-        .map_err(|e| format!("Impossible d'ouvrir le presse-papier Windows : {e}"))?;
+        .map_err(|e| format!("Unable to open Windows clipboard: {e}"))?;
     raw::set_file_list(&[cleaned])
-        .map_err(|e| format!("Impossible de copier le fichier : {e}"))?;
+        .map_err(|e| format!("Unable to copy file to clipboard: {e}"))?;
 
     Ok(())
 }
@@ -129,7 +132,7 @@ pub fn paste_into_previous_window(prev_window: Option<isize>) -> Result<(), Stri
     if sent == inputs.len() as u32 {
         Ok(())
     } else {
-        Err("SendInput n'a pas pu envoyer Ctrl+V".to_string())
+        Err("SendInput failed to send Ctrl+V".to_string())
     }
 }
 

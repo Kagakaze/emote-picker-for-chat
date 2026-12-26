@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 mod linux;
 #[cfg(target_os = "windows")]
 mod windows;
+#[cfg(target_os = "windows")]
+mod windows_tray;
 
 /// Returns `<Pictures>/React` using XDG (`~/Images/React` or `~/Pictures/React`) on Linux
 /// and `%USERPROFILE%\Pictures\React` on Windows.
@@ -28,10 +30,11 @@ pub struct FocusTracker {
 }
 
 impl FocusTracker {
-    pub fn start() -> Self {
+    pub fn start_with_initial(initial_override: Option<isize>) -> Self {
+        let _ = initial_override;
         Self {
             #[cfg(target_os = "windows")]
-            inner: windows::FocusTracker::start(),
+            inner: windows::FocusTracker::start_with_initial(initial_override),
             #[cfg(not(target_os = "windows"))]
             dummy_stop: Arc::new(AtomicBool::new(false)),
         }
@@ -76,7 +79,7 @@ pub fn copy_file_to_clipboard(path: &Path) -> Result<(), String> {
     #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     {
         let _ = path;
-        Err("OS non supporté pour le presse-papier".to_string())
+        Err("Unsupported OS for clipboard".to_string())
     }
 }
 
@@ -94,7 +97,26 @@ pub fn paste_into_previous_window(prev_window: Option<isize>) -> Result<(), Stri
     #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     {
         let _ = prev_window;
-        Err("OS non supporté pour le collage automatique".to_string())
+        Err("Unsupported OS for auto-paste".to_string())
+    }
+}
+
+/// Starts the silent Windows system tray daemon with global hotkey support.
+#[cfg(target_os = "windows")]
+pub fn run_tray_daemon() -> Result<(), String> {
+    windows_tray::run_tray_daemon()
+}
+
+/// Opens a native folder selection dialog (Windows).
+pub fn pick_folder(initial_dir: &Path) -> Option<PathBuf> {
+    #[cfg(target_os = "windows")]
+    {
+        return windows_tray::pick_folder(initial_dir);
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = initial_dir;
+        None
     }
 }
 

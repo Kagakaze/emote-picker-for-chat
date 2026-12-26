@@ -68,10 +68,20 @@ react-picker [--dir <DIR>] [--theme <JSON>] [--no-paste]
 - `--theme <JSON>`: load a specific Noctalia/Matugen JSON theme file.
 - `--no-paste`: copy to the clipboard only without sending `Ctrl+V`.
 
-## Building on Windows (secondary)
+## Building on Windows (System Tray Mode)
 
 ```powershell
 cargo build --release
 ```
 
-The resulting binary will be located at `target\release\react-picker.exe`.
+The resulting binary will be located at `target\release\react-picker.exe` (no console window in release builds).
+
+When launched on Windows without flags, `react-picker.exe` runs silently in the **system tray**:
+- **Idle footprint**: pure Win32 tray host (no GPU/OpenGL context kept in memory while idle).
+- **Global hotkey**: `Ctrl + Alt + E` by default (captures the active chat window and pops up the picker centered and always-on-top).
+- **Right-click tray icon**:
+  - **Open picker**: open the picker immediately
+  - **Settings…**: edit the media folder (with native folder browser), global hotkey (`Ctrl`/`Alt`/`Shift`/`Win` + key), and auto-paste toggle — saved to `%APPDATA%\react-picker\config.json` and applied immediately
+  - **Quit**: unregister hotkey and exit
+- **Left-click / double-click tray icon**: open the picker immediately.
+- Use `--popup` to open the picker directly once, or `--settings` to open the Settings window directly.

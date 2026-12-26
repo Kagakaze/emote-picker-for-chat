@@ -21,7 +21,7 @@ pub fn copy_file_to_clipboard(path: &Path) -> Result<(), String> {
             return Ok(());
         }
         return Err(
-            "Impossible d'exécuter wl-copy (installe wl-clipboard)".to_string(),
+            "Unable to run wl-copy (please install wl-clipboard)".to_string(),
         );
     }
 
@@ -35,7 +35,7 @@ pub fn copy_file_to_clipboard(path: &Path) -> Result<(), String> {
         return Ok(());
     }
 
-    Err("Impossible de copier : installe wl-clipboard (Wayland) ou xclip (X11)".to_string())
+    Err("Unable to copy: install wl-clipboard (Wayland) or xclip (X11)".to_string())
 }
 
 pub fn paste_into_previous_window() -> Result<(), String> {
@@ -49,7 +49,7 @@ pub fn paste_into_previous_window() -> Result<(), String> {
             return Ok(());
         }
         return Err(
-            "Collage auto impossible : vérifie hyprctl (Hyprland) ou installe wtype".to_string(),
+            "Auto-paste failed: check hyprctl (Hyprland) or install wtype".to_string(),
         );
     }
 
@@ -57,7 +57,7 @@ pub fn paste_into_previous_window() -> Result<(), String> {
         return Ok(());
     }
 
-    Err("Collage auto impossible sous X11 (installe xdotool)".to_string())
+    Err("Auto-paste failed on X11 (install xdotool)".to_string())
 }
 
 fn run_with_stdin(program: &str, args: &[&str], payload: &[u8]) -> Result<(), String> {

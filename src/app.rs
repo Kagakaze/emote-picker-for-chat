@@ -89,9 +89,19 @@ impl ReactPickerApp {
         }
     }
 
+    fn close_without_paste(&mut self, ctx: &egui::Context) {
+        self.stop_focus_tracking.store(true, Ordering::Relaxed);
+        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        ctx.request_repaint();
+    }
+
     fn handle_shortcuts(&mut self, ctx: &egui::Context, columns: usize) {
-        if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
-            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        let esc_pressed = ctx.input_mut(|i| {
+            i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)
+                || i.key_pressed(egui::Key::Escape)
+        });
+        if esc_pressed {
+            self.close_without_paste(ctx);
             return;
         }
 
@@ -153,6 +163,16 @@ impl eframe::App for ReactPickerApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.thumbnails.poll(ctx);
 
+        // Close immediately on Escape regardless of widget focus or modifiers.
+        let esc_pressed = ctx.input_mut(|i| {
+            i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)
+                || i.key_pressed(egui::Key::Escape)
+        });
+        if esc_pressed {
+            self.close_without_paste(ctx);
+            return;
+        }
+
         let theme = self.theme;
         let panel_frame = egui::Frame::default()
             .fill(theme.bg_main)
@@ -186,7 +206,7 @@ impl eframe::App for ReactPickerApp {
                             .frame(false)
                             .text_color(theme.text_primary)
                             .hint_text(
-                                RichText::new("Rechercher une image, GIF ou vidéo…")
+                                RichText::new("Search an image, GIF, or video…")
                                     .color(theme.text_muted),
                             ),
                     );
@@ -213,14 +233,14 @@ impl eframe::App for ReactPickerApp {
                             ui.vertical_centered(|ui| {
                                 ui.add_space(56.0);
                                 ui.label(
-                                    RichText::new("Aucun média trouvé")
+                                    RichText::new("No media found")
                                         .size(15.0)
                                         .color(theme.text_primary),
                                 );
                                 ui.add_space(6.0);
                                 ui.label(
                                     RichText::new(format!(
-                                        "Ajoute tes images, GIFs ou vidéos dans :\n{}",
+                                        "Add your images, GIFs, or videos to:\n{}",
                                         self.media_dir.display()
                                     ))
                                     .size(12.0)
@@ -234,7 +254,7 @@ impl eframe::App for ReactPickerApp {
                             ui.vertical_centered(|ui| {
                                 ui.add_space(56.0);
                                 ui.label(
-                                    RichText::new(format!("Aucun résultat pour « {} »", self.query))
+                                    RichText::new(format!("No results for \"{}\"", self.query))
                                         .size(13.0)
                                         .color(theme.text_muted),
                                 );
@@ -411,14 +431,17 @@ impl eframe::App for ReactPickerApp {
                     } else {
                         let count = self.filtered.len();
                         let hint = if self.auto_paste_default {
-                            "Entrée : coller  •  Shift+Entrée : copier  •  Échap : fermer"
+                            "Enter: paste  •  Shift+Enter: copy  •  Esc: close"
                         } else {
-                            "Entrée : copier  •  Échap : fermer"
+                            "Enter: copy  •  Esc: close"
                         };
                         ui.label(
-                            RichText::new(format!("{count} média{}  •  {hint}", if count > 1 { "s" } else { "" }))
-                                .size(11.0)
-                                .color(theme.text_muted),
+                            RichText::new(format!(
+                                "{count} item{}  •  {hint}",
+                                if count > 1 { "s" } else { "" }
+                            ))
+                            .size(11.0)
+                            .color(theme.text_muted),
                         );
                     }
                 });
