@@ -1,5 +1,8 @@
 # Emote picker for chat (`react-picker`)
 
+> [!WARNING]
+> # ⚠️⚠️⚠️ THIS PROJECT IS COMPLETELY AI MADE, USE AT YOUR OWN RISK ⚠️⚠️⚠️
+
 A lightweight, Discord-style reaction picker designed primarily for **Linux / Hyprland** (with **Windows** support).
 
 - **0 MB in the background**: launches, filters instantly, copies/pastes, and closes.
